@@ -1,0 +1,36 @@
+# Appdroid Auto
+
+App Android que toca vídeos salvos no celular na tela da central multimídia pelo Android Auto (cabo ou sem fio). O som sai pelos alto-falantes do carro. O vídeo pausa sozinho quando o carro começa a andar.
+
+## Baixar o APK
+
+Cada push na branch `main` gera o APK pelo GitHub Actions. Ele fica em **Releases** (arquivo `AppdroidAuto.apk`) e também como artefato do build na aba **Actions**.
+
+## Instalar e usar
+
+1. Instale o `AppdroidAuto.apk` no celular (permita instalar de fontes desconhecidas quando o Android pedir).
+2. Abra o app no celular e toque em **Permitir acesso aos vídeos**.
+3. No app **Android Auto** do celular: Configurações, toque 10 vezes em **Versão** para liberar o modo desenvolvedor. No menu de três pontos, abra **Configurações do desenvolvedor** e ative **Fontes desconhecidas**.
+4. Conecte no carro. O Appdroid Auto aparece na lista de apps da central. Escolha um vídeo e ele toca na tela.
+
+## Como funciona
+
+Os templates do Android Auto não exibem vídeo. O app se registra como **app de navegação**, que recebe uma área de desenho livre na tela do carro (a mesma que Waze e Google Maps usam para o mapa). O vídeo é desenhado nessa área com o ExoPlayer (Media3), através de uma tela virtual.
+
+- Tela inicial no carro: lista dos vídeos do celular (`VideoListScreen`).
+- Tela do player: voltar, -10 s, play/pause, +10 s (`PlayerScreen`).
+- Se o carro informar a velocidade e ela passar de ~5 km/h, o vídeo pausa e não volta a tocar até o carro parar.
+
+## Limitações
+
+- Funciona só com apps instalados por fora da Play Store e com "Fontes desconhecidas" ativado. Uma atualização do Android Auto pode bloquear essa técnica.
+- Vídeos com proteção contra cópia (Netflix, Prime etc.) não funcionam. O app toca apenas arquivos salvos no celular.
+- Pode haver um pequeno atraso na imagem, principalmente no Android Auto sem fio.
+
+## Build local
+
+```
+./gradlew assembleRelease
+```
+
+Requer JDK 17 e Android SDK 35.
