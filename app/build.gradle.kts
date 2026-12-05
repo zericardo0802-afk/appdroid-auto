@@ -17,11 +17,32 @@ android {
         versionName = "build-$buildNumber"
     }
 
+    // Chave fixa de assinatura, vinda dos secrets do GitHub. Sem ela o Android
+    // recusa instalar uma versão nova por cima da antiga.
+    val keystorePath = System.getenv("SIGNING_KEYSTORE")
+    val keystorePassword = System.getenv("SIGNING_PASSWORD")
+    val hasReleaseKey = !keystorePath.isNullOrEmpty() && !keystorePassword.isNullOrEmpty()
+
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = file(keystorePath!!)
+                storePassword = keystorePassword
+                keyAlias = "appdroid"
+                keyPassword = keystorePassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Assina com a chave de debug para o APK instalar direto no celular.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseKey) {
+                signingConfigs.getByName("release")
+            } else {
+                // Builds sem a chave (ex.: PR de fork) usam a chave de debug.
+                signingConfigs.getByName("debug")
+            }
         }
     }
 

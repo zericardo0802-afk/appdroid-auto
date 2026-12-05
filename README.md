@@ -10,6 +10,15 @@ Cada push na branch `main` gera o APK pelo GitHub Actions. Ele fica em **Release
 
 Ao abrir, o app consulta a última Release deste repositório. Se houver uma versão mais nova, ele pergunta se quer atualizar, baixa o APK e abre a tela de instalação. Na primeira vez o Android pede para permitir que o Appdroid Auto instale apps. A versão do app é o número do build do GitHub Actions (build-5 = versão 5).
 
+### Chave de assinatura
+
+Para o Android aceitar uma versão nova por cima da antiga, todos os APKs precisam ser assinados com a mesma chave. Ela fica nos secrets do repositório (Settings > Secrets and variables > Actions):
+
+- `SIGNING_KEYSTORE_B64`: o arquivo `.jks` em base64
+- `SIGNING_PASSWORD`: a senha da chave (alias `appdroid`)
+
+Sem esses secrets o build ainda gera o APK, mas não publica Release.
+
 ## Instalar e usar
 
 1. Instale o `AppdroidAuto.apk` no celular (permita instalar de fontes desconhecidas quando o Android pedir).
