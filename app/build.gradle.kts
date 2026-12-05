@@ -11,21 +11,47 @@ android {
         applicationId = "com.appdroid.auto"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        // No GitHub Actions a versão é o número do build (build-4 = versão 4).
+        val buildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        versionCode = buildNumber
+        versionName = "build-$buildNumber"
+    }
+
+    // Chave fixa de assinatura, vinda dos secrets do GitHub. Sem ela o Android
+    // recusa instalar uma versão nova por cima da antiga.
+    val keystorePath = System.getenv("SIGNING_KEYSTORE")
+    val keystorePassword = System.getenv("SIGNING_PASSWORD")
+    val hasReleaseKey = !keystorePath.isNullOrEmpty() && !keystorePassword.isNullOrEmpty()
+
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = file(keystorePath!!)
+                storePassword = keystorePassword
+                keyAlias = "appdroid"
+                keyPassword = keystorePassword
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Assina com a chave de debug para o APK instalar direto no celular.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseKey) {
+                signingConfigs.getByName("release")
+            } else {
+                // Builds sem a chave (ex.: PR de fork) usam a chave de debug.
+                signingConfigs.getByName("debug")
+            }
         }
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+    buildFeatures {
+        buildConfig = true
     }
     kotlinOptions {
         jvmTarget = "17"

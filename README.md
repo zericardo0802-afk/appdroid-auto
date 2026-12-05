@@ -6,10 +6,27 @@ App Android que toca vídeos salvos no celular na tela da central multimídia pe
 
 Cada push na branch `main` gera o APK pelo GitHub Actions. Ele fica em **Releases** (arquivo `AppdroidAuto.apk`) e também como artefato do build na aba **Actions**.
 
+## Atualização automática
+
+Ao abrir, o app consulta a última Release deste repositório. Se houver uma versão mais nova, ele pergunta se quer atualizar, baixa o APK e abre a tela de instalação. Na primeira vez o Android pede para permitir que o Appdroid Auto instale apps. A versão do app é o número do build do GitHub Actions (build-5 = versão 5).
+
+### Chave de assinatura
+
+Para o Android aceitar uma versão nova por cima da antiga, todos os APKs precisam ser assinados com a mesma chave. Ela fica nos secrets do repositório (Settings > Secrets and variables > Actions):
+
+- `SIGNING_KEYSTORE_B64`: o arquivo `.jks` em base64
+- `SIGNING_PASSWORD`: a senha da chave (alias `appdroid`)
+
+Sem esses secrets o build usa uma chave de debug que muda a cada build. O APK funciona, mas cada atualização exige desinstalar a versão anterior (o app avisa quando isso acontece).
+
+## Por que o app precisa ser "ativado"
+
+Desde a versão 17 o Android Auto esconde apps de carro cuja origem registrada no celular é "arquivo", mesmo com "Fontes desconhecidas" ligado. Ao abrir, o app oferece reinstalar a si mesmo pedindo ao instalador do Android que registre a Play Store como origem (o mesmo método do KingInstaller). As atualizações automáticas usam o mesmo caminho, para o app não sumir do Android Auto depois de atualizar.
+
 ## Instalar e usar
 
 1. Instale o `AppdroidAuto.apk` no celular (permita instalar de fontes desconhecidas quando o Android pedir).
-2. Abra o app no celular e toque em **Permitir acesso aos vídeos**.
+2. Abra o app no celular, toque em **Ativar no Android Auto** e confirme a instalação. Depois toque em **Permitir acesso aos vídeos**.
 3. No app **Android Auto** do celular: Configurações, toque 10 vezes em **Versão** para liberar o modo desenvolvedor. No menu de três pontos, abra **Configurações do desenvolvedor** e ative **Fontes desconhecidas**.
 4. Conecte no carro. O Appdroid Auto aparece na lista de apps da central. Escolha um vídeo e ele toca na tela.
 
