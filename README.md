@@ -13,6 +13,14 @@ Cada push na branch `main` gera o APK pelo GitHub Actions. Ele fica em **Release
 3. No app **Android Auto** do celular: Configurações, toque 10 vezes em **Versão** para liberar o modo desenvolvedor. No menu de três pontos, abra **Configurações do desenvolvedor** e ative **Fontes desconhecidas**.
 4. Conecte no carro. O Appdroid Auto aparece na lista de apps da central. Escolha um vídeo e ele toca na tela.
 
+## YouTube (espelhamento)
+
+1. No app do celular, toque em **Espelhar tela do celular** e permita a captura da tela inteira.
+2. Abra o YouTube no celular e deite o aparelho para o vídeo ficar em tela cheia.
+3. No carro, escolha **Espelhar tela do celular** no topo da lista.
+
+O som vai para os alto-falantes do carro pelo próprio Android Auto. Apps com proteção contra cópia (Netflix, Prime, Disney+) aparecem com a tela preta. Para parar, use o botão do app ou "Parar" na notificação.
+
 ## Como funciona
 
 Os templates do Android Auto não exibem vídeo. O app se registra como **app de navegação**, que recebe uma área de desenho livre na tela do carro (a mesma que Waze e Google Maps usam para o mapa). O vídeo é desenhado nessa área com o ExoPlayer (Media3), através de uma tela virtual.

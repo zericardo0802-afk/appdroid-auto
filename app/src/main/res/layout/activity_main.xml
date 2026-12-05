@@ -30,6 +30,20 @@
             android:layout_marginTop="12dp"
             android:text="Permitir acesso aos vídeos" />
 
+        <Button
+            android:id="@+id/mirror"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Espelhar tela do celular" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textSize="13sp"
+            android:text="Para o YouTube: toque aqui, permita a captura (tela inteira), abra o YouTube e deite o celular. No carro, escolha &quot;Espelhar tela do celular&quot;." />
+
         <androidx.appcompat.widget.SwitchCompat
             android:id="@+id/allow_in_motion"
             android:layout_width="match_parent"

@@ -7,7 +7,6 @@ import androidx.car.app.constraints.ConstraintManager
 import androidx.car.app.model.Action
 import androidx.car.app.model.ItemList
 import androidx.car.app.model.ListTemplate
-import androidx.car.app.model.MessageTemplate
 import androidx.car.app.model.Row
 import androidx.car.app.model.Template
 import androidx.core.content.ContextCompat
@@ -21,32 +20,29 @@ class VideoListScreen(carContext: CarContext) : Screen(carContext) {
             carContext, VideoRepository.readPermission()
         ) == PackageManager.PERMISSION_GRANTED
 
-        if (!granted) {
-            return MessageTemplate.Builder(
-                "Abra o Appdroid Auto no celular e permita o acesso aos vídeos."
-            )
-                .setTitle("Appdroid Auto")
-                .setHeaderAction(Action.APP_ICON)
-                .addAction(
-                    Action.Builder()
-                        .setTitle("Atualizar")
-                        .setOnClickListener { invalidate() }
-                        .build()
-                )
-                .build()
-        }
-
         val limit = try {
             carContext.getCarService(ConstraintManager::class.java)
                 .getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST)
         } catch (e: Exception) {
             6
         }
-        val videos = VideoRepository.listVideos(carContext, limit)
+        val videos = if (granted) VideoRepository.listVideos(carContext, limit - 1) else emptyList()
 
         val list = ItemList.Builder()
-        if (videos.isEmpty()) {
-            list.setNoItemsMessage("Nenhum vídeo encontrado no celular.")
+        list.addItem(
+            Row.Builder()
+                .setTitle("Espelhar tela do celular")
+                .addText("YouTube e outros apps abertos no celular")
+                .setOnClickListener { screenManager.push(MirrorScreen(carContext)) }
+                .build()
+        )
+        if (!granted) {
+            list.addItem(
+                Row.Builder()
+                    .setTitle("Vídeos do celular bloqueados")
+                    .addText("Abra o app no celular e permita o acesso aos vídeos")
+                    .build()
+            )
         }
         videos.forEach { video ->
             list.addItem(
@@ -61,7 +57,7 @@ class VideoListScreen(carContext: CarContext) : Screen(carContext) {
         }
 
         return ListTemplate.Builder()
-            .setTitle("Vídeos do celular")
+            .setTitle("Appdroid Auto")
             .setHeaderAction(Action.APP_ICON)
             .setSingleList(list.build())
             .build()
