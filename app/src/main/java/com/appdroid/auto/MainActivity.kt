@@ -6,6 +6,8 @@ import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Bundle
 import android.widget.Button
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
@@ -43,6 +45,9 @@ class MainActivity : AppCompatActivity() {
             }
         }
         MirrorService.addListener(onMirrorChanged)
+        findViewById<TextView>(R.id.version).text = "Versão ${BuildConfig.VERSION_NAME}"
+        findViewById<Button>(R.id.check_update).setOnClickListener { checkForUpdate(manual = true) }
+        if (savedInstanceState == null) checkForUpdate(manual = false)
         findViewById<SwitchCompat>(R.id.allow_in_motion).apply {
             isChecked = Settings.allowInMotion(this@MainActivity)
             setOnCheckedChangeListener { _, checked ->
@@ -55,11 +60,55 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         refresh()
         refreshMirror()
+        val apk = pendingApk
+        if (apk != null && Updater.canInstall(this)) {
+            pendingApk = null
+            Updater.install(this, apk)
+        }
     }
 
     override fun onDestroy() {
         MirrorService.removeListener(onMirrorChanged)
         super.onDestroy()
+    }
+
+    private var pendingApk: java.io.File? = null
+
+    private fun checkForUpdate(manual: Boolean) {
+        Thread {
+            val release = try { Updater.findNewer() } catch (e: Exception) { null }
+            runOnUiThread {
+                if (isFinishing) return@runOnUiThread
+                if (release == null) {
+                    if (manual) Toast.makeText(this, "O app já está na versão mais recente.", Toast.LENGTH_SHORT).show()
+                    return@runOnUiThread
+                }
+                AlertDialog.Builder(this)
+                    .setTitle("Nova versão disponível")
+                    .setMessage("A versão ${release.tag} está disponível. Você está na ${BuildConfig.VERSION_NAME}. Quer atualizar agora?")
+                    .setPositiveButton("Atualizar") { _, _ -> downloadAndInstall(release) }
+                    .setNegativeButton("Agora não", null)
+                    .show()
+            }
+        }.start()
+    }
+
+    private fun downloadAndInstall(release: Updater.Release) {
+        Toast.makeText(this, "Baixando atualização...", Toast.LENGTH_SHORT).show()
+        Thread {
+            val apk = try { Updater.download(this, release) } catch (e: Exception) { null }
+            runOnUiThread {
+                if (apk == null) {
+                    Toast.makeText(this, "Não consegui baixar a atualização.", Toast.LENGTH_LONG).show()
+                } else if (!Updater.canInstall(this)) {
+                    pendingApk = apk
+                    Toast.makeText(this, "Permita que o Appdroid Auto instale apps e volte para cá.", Toast.LENGTH_LONG).show()
+                    Updater.openInstallPermissionSettings(this)
+                } else {
+                    Updater.install(this, apk)
+                }
+            }
+        }.start()
     }
 
     private fun refreshMirror() {

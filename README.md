@@ -6,6 +6,10 @@ App Android que toca vídeos salvos no celular na tela da central multimídia pe
 
 Cada push na branch `main` gera o APK pelo GitHub Actions. Ele fica em **Releases** (arquivo `AppdroidAuto.apk`) e também como artefato do build na aba **Actions**.
 
+## Atualização automática
+
+Ao abrir, o app consulta a última Release deste repositório. Se houver uma versão mais nova, ele pergunta se quer atualizar, baixa o APK e abre a tela de instalação. Na primeira vez o Android pede para permitir que o Appdroid Auto instale apps. A versão do app é o número do build do GitHub Actions (build-5 = versão 5).
+
 ## Instalar e usar
 
 1. Instale o `AppdroidAuto.apk` no celular (permita instalar de fontes desconhecidas quando o Android pedir).
