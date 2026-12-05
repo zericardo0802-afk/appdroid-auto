@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 
 class MainActivity : AppCompatActivity() {
@@ -14,6 +15,12 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         findViewById<Button>(R.id.grant).setOnClickListener {
             requestPermissions(arrayOf(VideoRepository.readPermission()), 1)
+        }
+        findViewById<SwitchCompat>(R.id.allow_in_motion).apply {
+            isChecked = Settings.allowInMotion(this@MainActivity)
+            setOnCheckedChangeListener { _, checked ->
+                Settings.setAllowInMotion(this@MainActivity, checked)
+            }
         }
     }
 

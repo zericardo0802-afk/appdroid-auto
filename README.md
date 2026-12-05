@@ -1,6 +1,6 @@
 # Appdroid Auto
 
-App Android que toca vídeos salvos no celular na tela da central multimídia pelo Android Auto (cabo ou sem fio). O som sai pelos alto-falantes do carro. O vídeo pausa sozinho quando o carro começa a andar.
+App Android que toca vídeos salvos no celular na tela da central multimídia pelo Android Auto (cabo ou sem fio). O som sai pelos alto-falantes do carro. Por padrão o vídeo pausa quando o carro começa a andar. No app do celular há a opção "Tocar vídeo com o carro em movimento" para quem tem a tela fora da visão do motorista.
 
 ## Baixar o APK
 
@@ -19,7 +19,7 @@ Os templates do Android Auto não exibem vídeo. O app se registra como **app de
 
 - Tela inicial no carro: lista dos vídeos do celular (`VideoListScreen`).
 - Tela do player: voltar, -10 s, play/pause, +10 s (`PlayerScreen`).
-- Se o carro informar a velocidade e ela passar de ~5 km/h, o vídeo pausa e não volta a tocar até o carro parar.
+- Se o carro informar a velocidade e ela passar de ~5 km/h, o vídeo pausa e não volta a tocar até o carro parar. Essa trava é desligada pela opção "Tocar vídeo com o carro em movimento" no app do celular.
 
 ## Limitações
 

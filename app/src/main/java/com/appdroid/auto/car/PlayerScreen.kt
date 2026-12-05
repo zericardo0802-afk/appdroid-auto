@@ -31,6 +31,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.appdroid.auto.R
+import com.appdroid.auto.Settings
 import com.appdroid.auto.VideoItem
 
 /**
@@ -146,6 +147,7 @@ class PlayerScreen(
 
     private fun startSpeedWatch() {
         if (carContext.carAppApiLevel < 3) return
+        if (Settings.allowInMotion(carContext)) return
         try {
             carContext.getCarService(CarHardwareManager::class.java).carInfo
                 .addSpeedListener(ContextCompat.getMainExecutor(carContext), speedListener)
