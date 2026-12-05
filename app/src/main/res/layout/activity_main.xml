@@ -30,6 +30,20 @@
             android:text="Verificar atualização" />
 
         <TextView
+            android:id="@+id/activation_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:textSize="16sp" />
+
+        <Button
+            android:id="@+id/activate"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Ativar no Android Auto" />
+
+        <TextView
             android:id="@+id/status"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -77,6 +91,6 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:textSize="15sp"
-            android:text="Como usar no carro:\n\n1. Abra o app Android Auto no celular, vá em Configurações e toque 10 vezes em &quot;Versão&quot; para liberar o modo desenvolvedor.\n\n2. No menu de três pontos, abra &quot;Configurações do desenvolvedor&quot; e ative &quot;Fontes desconhecidas&quot;.\n\n3. Conecte no carro. O Appdroid Auto aparece na lista de apps da central.\n\n4. Escolha um vídeo na lista. Ele toca na tela do carro e o som sai pelos alto-falantes." />
+            android:text="Como usar no carro:\n\n1. Abra o app Android Auto no celular, vá em Configurações e toque 10 vezes em &quot;Versão&quot; para liberar o modo desenvolvedor.\n\n2. No menu de três pontos, abra &quot;Configurações do desenvolvedor&quot; e ative &quot;Fontes desconhecidas&quot;.\n\n3. Neste app, toque em &quot;Ativar no Android Auto&quot; e confirme a instalação.\n\n4. Conecte no carro. O Appdroid Auto aparece na lista de apps da central.\n\n5. Escolha um vídeo na lista. Ele toca na tela do carro e o som sai pelos alto-falantes." />
     </LinearLayout>
 </ScrollView>

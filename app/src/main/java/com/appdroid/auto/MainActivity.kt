@@ -1,19 +1,23 @@
 package com.appdroid.auto
 
 import android.app.Activity
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
-import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.appdroid.auto.mirror.MirrorService
+import java.io.File
 
 class MainActivity : AppCompatActivity() {
 
@@ -27,9 +31,17 @@ class MainActivity : AppCompatActivity() {
 
     private val onMirrorChanged: () -> Unit = { runOnUiThread { refreshMirror() } }
 
+    /** APK esperando a permissão de "instalar apps" para ser instalado. */
+    private var pendingApk: File? = null
+    private var activationPrompted = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+
+        findViewById<TextView>(R.id.version).text = "Versão ${BuildConfig.VERSION_NAME}"
+        findViewById<Button>(R.id.activate).setOnClickListener { activateForAndroidAuto() }
+        findViewById<Button>(R.id.check_update).setOnClickListener { checkForUpdate(manual = true) }
         findViewById<Button>(R.id.grant).setOnClickListener {
             requestPermissions(arrayOf(VideoRepository.readPermission()), 1)
         }
@@ -44,14 +56,19 @@ class MainActivity : AppCompatActivity() {
                 captureRequest.launch(manager.createScreenCaptureIntent())
             }
         }
-        MirrorService.addListener(onMirrorChanged)
-        findViewById<TextView>(R.id.version).text = "Versão ${BuildConfig.VERSION_NAME}"
-        findViewById<Button>(R.id.check_update).setOnClickListener { checkForUpdate(manual = true) }
-        if (savedInstanceState == null) checkForUpdate(manual = false)
         findViewById<SwitchCompat>(R.id.allow_in_motion).apply {
             isChecked = Settings.allowInMotion(this@MainActivity)
             setOnCheckedChangeListener { _, checked ->
                 Settings.setAllowInMotion(this@MainActivity, checked)
+            }
+        }
+        MirrorService.addListener(onMirrorChanged)
+
+        if (savedInstanceState == null) {
+            if (Updater.isActivatedForAndroidAuto(this)) {
+                checkForUpdate(manual = false)
+            } else {
+                promptActivation()
             }
         }
     }
@@ -60,6 +77,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         refresh()
         refreshMirror()
+        refreshActivation()
         val apk = pendingApk
         if (apk != null && Updater.canInstall(this)) {
             pendingApk = null
@@ -72,7 +90,62 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    private var pendingApk: java.io.File? = null
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        refresh()
+    }
+
+    // ---- Ativação no Android Auto ----
+
+    private fun refreshActivation() {
+        val active = Updater.isActivatedForAndroidAuto(this)
+        findViewById<TextView>(R.id.activation_status).text = if (active) {
+            "✅ Ativado no Android Auto. Conecte no carro e procure o Appdroid Auto na central."
+        } else {
+            "⚠️ Ainda não ativado no Android Auto. O Android Auto esconde apps instalados por arquivo. Toque em \"Ativar no Android Auto\" e confirme a instalação."
+        }
+        findViewById<Button>(R.id.activate).visibility = if (active) View.GONE else View.VISIBLE
+    }
+
+    private fun promptActivation() {
+        if (activationPrompted) return
+        activationPrompted = true
+        AlertDialog.Builder(this)
+            .setTitle("Ativar no Android Auto")
+            .setMessage(
+                "Para o app aparecer no Android Auto, ele precisa ser reinstalado uma vez por " +
+                    "aqui. Toque em Ativar e depois em Instalar (ou Atualizar) na tela do Android."
+            )
+            .setPositiveButton("Ativar") { _, _ -> activateForAndroidAuto() }
+            .setNegativeButton("Depois", null)
+            .show()
+    }
+
+    private fun activateForAndroidAuto() {
+        val apk = try { Updater.copySelf(this) } catch (e: Exception) {
+            Toast.makeText(this, "Não consegui preparar a reinstalação.", Toast.LENGTH_LONG).show()
+            return
+        }
+        installWhenAllowed(apk)
+    }
+
+    private fun installWhenAllowed(apk: File) {
+        if (Updater.canInstall(this)) {
+            Updater.install(this, apk)
+        } else {
+            pendingApk = apk
+            Toast.makeText(
+                this, "Permita que o Appdroid Auto instale apps e volte para cá.", Toast.LENGTH_LONG
+            ).show()
+            Updater.openInstallPermissionSettings(this)
+        }
+    }
+
+    // ---- Atualização ----
 
     private fun checkForUpdate(manual: Boolean) {
         Thread {
@@ -98,31 +171,36 @@ class MainActivity : AppCompatActivity() {
         Thread {
             val apk = try { Updater.download(this, release) } catch (e: Exception) { null }
             runOnUiThread {
-                if (apk == null) {
-                    Toast.makeText(this, "Não consegui baixar a atualização.", Toast.LENGTH_LONG).show()
-                } else if (!Updater.canInstall(this)) {
-                    pendingApk = apk
-                    Toast.makeText(this, "Permita que o Appdroid Auto instale apps e volte para cá.", Toast.LENGTH_LONG).show()
-                    Updater.openInstallPermissionSettings(this)
-                } else {
-                    Updater.install(this, apk)
+                when {
+                    apk == null ->
+                        Toast.makeText(this, "Não consegui baixar a atualização.", Toast.LENGTH_LONG).show()
+                    !Updater.sameSignature(this, apk) -> showManualUpdate(release)
+                    else -> installWhenAllowed(apk)
                 }
             }
         }.start()
     }
 
+    /** A versão nova foi assinada com outra chave: o Android só aceita após desinstalar. */
+    private fun showManualUpdate(release: Updater.Release) {
+        AlertDialog.Builder(this)
+            .setTitle("Atualização manual")
+            .setMessage(
+                "Esta versão não pode ser instalada por cima da atual. Desinstale o Appdroid Auto, " +
+                    "baixe o APK na página que vai abrir, instale e abra o app para ativá-lo de novo."
+            )
+            .setPositiveButton("Abrir página") { _, _ ->
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(release.pageUrl)))
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    // ---- Vídeos e espelhamento ----
+
     private fun refreshMirror() {
         findViewById<Button>(R.id.mirror).text =
             if (MirrorService.isActive) "Parar espelhamento" else "Espelhar tela do celular"
-    }
-
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray,
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        refresh()
     }
 
     private fun refresh() {

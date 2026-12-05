@@ -47,7 +47,7 @@ jobs:
           path: AppdroidAuto.apk
 
       - name: Publicar APK na página de Releases
-        if: github.event_name != 'pull_request' && env.SIGNING_KEYSTORE != ''
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
