@@ -71,6 +71,27 @@
             android:textSize="13sp"
             android:text="Para o YouTube: toque aqui, permita a captura (tela inteira), abra o YouTube e deite o celular. No carro, escolha &quot;Espelhar tela do celular&quot;." />
 
+        <TextView
+            android:id="@+id/touch_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:textSize="15sp" />
+
+        <Button
+            android:id="@+id/touch"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Ativar toque pela central" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textSize="13sp"
+            android:text="Se o Android disser &quot;configuração restrita&quot;: abra Configurações &gt; Apps &gt; Appdroid Auto, toque nos três pontos e em &quot;Permitir configurações restritas&quot;. Depois tente de novo." />
+
         <androidx.appcompat.widget.SwitchCompat
             android:id="@+id/allow_in_motion"
             android:layout_width="match_parent"

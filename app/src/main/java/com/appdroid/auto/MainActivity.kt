@@ -17,6 +17,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import com.appdroid.auto.mirror.MirrorService
+import com.appdroid.auto.mirror.TouchService
 import java.io.File
 
 class MainActivity : AppCompatActivity() {
@@ -61,6 +62,12 @@ class MainActivity : AppCompatActivity() {
             setOnCheckedChangeListener { _, checked ->
                 Settings.setAllowInMotion(this@MainActivity, checked)
             }
+        }
+        findViewById<Button>(R.id.touch).setOnClickListener {
+            startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            Toast.makeText(
+                this, "Toque em \"Appdroid Auto: toque pela central\" e ative.", Toast.LENGTH_LONG
+            ).show()
         }
         MirrorService.addListener(onMirrorChanged)
 
@@ -201,6 +208,13 @@ class MainActivity : AppCompatActivity() {
     private fun refreshMirror() {
         findViewById<Button>(R.id.mirror).text =
             if (MirrorService.isActive) "Parar espelhamento" else "Espelhar tela do celular"
+        val touchOn = TouchService.isEnabledInSettings(this)
+        findViewById<TextView>(R.id.touch_status).text = if (touchOn) {
+            "✅ Toque pela central ativado: toques na tela espelhada controlam o celular."
+        } else {
+            "Toque pela central desativado. Ative para controlar o celular tocando na tela do carro."
+        }
+        findViewById<Button>(R.id.touch).visibility = if (touchOn) View.GONE else View.VISIBLE
     }
 
     private fun refresh() {

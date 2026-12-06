@@ -1,6 +1,8 @@
 package com.appdroid.auto.car
 
 import android.graphics.Color
+import android.os.Handler
+import android.os.Looper
 import androidx.car.app.AppManager
 import androidx.car.app.CarContext
 import androidx.car.app.CarToast
@@ -14,14 +16,20 @@ import androidx.car.app.hardware.info.Speed
 import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.CarColor
+import androidx.car.app.model.CarIcon
 import androidx.car.app.model.MessageTemplate
 import androidx.car.app.model.Template
 import androidx.car.app.navigation.model.NavigationTemplate
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.IconCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import com.appdroid.auto.R
 import com.appdroid.auto.Settings
 import com.appdroid.auto.mirror.MirrorService
+import com.appdroid.auto.mirror.TouchService
+import kotlin.math.abs
+import kotlin.math.hypot
 
 /** Mostra na central o que está na tela do celular (YouTube, por exemplo). */
 class MirrorScreen(carContext: CarContext) : Screen(carContext), DefaultLifecycleObserver {
@@ -44,7 +52,96 @@ class MirrorScreen(carContext: CarContext) : Screen(carContext), DefaultLifecycl
             container = null
             MirrorService.detach(forget = true)
         }
+
+        override fun onClick(x: Float, y: Float) {
+            if (!checkTouchReady()) return
+            val p = toPhone(x, y) ?: return
+            TouchService.tap(p.first, p.second)
+        }
+
+        override fun onScroll(distanceX: Float, distanceY: Float) {
+            if (!TouchService.isEnabled) return
+            scrollX += distanceX
+            scrollY += distanceY
+            handler.removeCallbacks(flushScroll)
+            handler.postDelayed(flushScroll, 120)
+        }
+
+        override fun onFling(velocityX: Float, velocityY: Float) {
+            if (!TouchService.isEnabled) return
+            handler.removeCallbacks(flushScroll)
+            scrollX = 0f
+            scrollY = 0f
+            val speed = hypot(velocityX, velocityY)
+            if (speed < 1f) return
+            // Arrasto rápido no sentido do movimento do dedo.
+            val length = 0.35f * minOf(phoneW(), phoneH())
+            swipeFromCenter(velocityX / speed * length, velocityY / speed * length, 90)
+        }
     }
+
+    private val handler = Handler(Looper.getMainLooper())
+    private var scrollX = 0f
+    private var scrollY = 0f
+    private var inPanMode = false
+    private var warnedTouch = false
+
+    /** Junta os pequenos arrastos da central num único arrasto no celular. */
+    private val flushScroll = Runnable {
+        val c = container
+        val sx = scrollX
+        val sy = scrollY
+        scrollX = 0f
+        scrollY = 0f
+        if (c == null || (abs(sx) < 2 && abs(sy) < 2)) return@Runnable
+        val scale = scale(c)
+        // distanceX/Y é o quanto o conteúdo andou ao contrário do dedo.
+        swipeFromCenter(-sx / scale, -sy / scale, 300)
+    }
+
+    private fun phoneW() = TouchService.phoneScreenSize(carContext).x.toFloat()
+    private fun phoneH() = TouchService.phoneScreenSize(carContext).y.toFloat()
+
+    private fun scale(c: SurfaceContainer): Float =
+        minOf(c.width / phoneW(), c.height / phoneH())
+
+    /** Converte um ponto da central para o ponto correspondente na tela do celular. */
+    private fun toPhone(x: Float, y: Float): Pair<Float, Float>? {
+        val c = container ?: return null
+        val pw = phoneW()
+        val ph = phoneH()
+        val s = scale(c)
+        val offX = (c.width - pw * s) / 2f
+        val offY = (c.height - ph * s) / 2f
+        val px = (x - offX) / s
+        val py = (y - offY) / s
+        if (px < 0 || py < 0 || px > pw || py > ph) return null // toque na borda preta
+        return px to py
+    }
+
+    private fun swipeFromCenter(dx: Float, dy: Float, durationMs: Long) {
+        val cx = phoneW() / 2f
+        val cy = phoneH() / 2f
+        val tx = (cx + dx).coerceIn(1f, phoneW() - 1f)
+        val ty = (cy + dy).coerceIn(1f, phoneH() - 1f)
+        TouchService.swipe(cx, cy, tx, ty, durationMs)
+    }
+
+    private fun checkTouchReady(): Boolean {
+        if (TouchService.isEnabled) return true
+        if (!warnedTouch) {
+            warnedTouch = true
+            CarToast.makeText(
+                carContext,
+                "Para tocar pela central, ative \"Toque pela central\" no app do celular.",
+                CarToast.LENGTH_LONG,
+            ).show()
+        }
+        return false
+    }
+
+    private fun icon(res: Int) =
+        CarIcon.Builder(IconCompat.createWithResource(carContext, res)).build()
 
     private val speedListener = OnCarDataAvailableListener<Speed> { speed ->
         val value = speed.displaySpeedMetersPerSecond
@@ -79,6 +176,7 @@ class MirrorScreen(carContext: CarContext) : Screen(carContext), DefaultLifecycl
     }
 
     override fun onDestroy(owner: LifecycleOwner) {
+        handler.removeCallbacks(flushScroll)
         MirrorService.removeListener(onMirrorChanged)
         MirrorService.detach(forget = true)
         if (carContext.carAppApiLevel >= 3) {
@@ -115,19 +213,36 @@ class MirrorScreen(carContext: CarContext) : Screen(carContext), DefaultLifecycl
                 )
                 .build()
         }
-        return NavigationTemplate.Builder()
-            .setActionStrip(
-                ActionStrip.Builder()
-                    .addAction(
-                        Action.Builder()
-                            .setTitle("Voltar")
-                            .setOnClickListener { screenManager.pop() }
-                            .build()
-                    )
+        val actions = ActionStrip.Builder()
+            .addAction(
+                Action.Builder()
+                    .setTitle("Sair")
+                    .setOnClickListener { screenManager.pop() }
                     .build()
             )
+        if (TouchService.isEnabled) {
+            actions.addAction(
+                Action.Builder()
+                    .setIcon(icon(R.drawable.ic_phone_back))
+                    .setOnClickListener { TouchService.back() }
+                    .build()
+            )
+            actions.addAction(
+                Action.Builder()
+                    .setIcon(icon(R.drawable.ic_phone_home))
+                    .setOnClickListener { TouchService.home() }
+                    .build()
+            )
+        }
+        val builder = NavigationTemplate.Builder()
+            .setActionStrip(actions.build())
             .setBackgroundColor(CarColor.createCustom(Color.BLACK, Color.BLACK))
-            .build()
+        if (TouchService.isEnabled && carContext.carAppApiLevel >= 2) {
+            // Botão "mover": o Android Auto só envia arrastos no modo de movimento.
+            builder.setMapActionStrip(ActionStrip.Builder().addAction(Action.PAN).build())
+            builder.setPanModeListener { inPanMode = it }
+        }
+        return builder.build()
     }
 
     companion object {
