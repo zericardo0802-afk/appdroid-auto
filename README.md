@@ -36,7 +36,9 @@ Desde a versão 17 o Android Auto esconde apps de carro cuja origem registrada n
 2. Abra o YouTube no celular e deite o aparelho para o vídeo ficar em tela cheia.
 3. No carro, escolha **Espelhar tela do celular** no topo da lista.
 
-O som vai para os alto-falantes do carro pelo próprio Android Auto. Apps com proteção contra cópia (Netflix, Prime, Disney+) aparecem com a tela preta. Para parar, use o botão do app ou "Parar" na notificação.
+O som vai para os alto-falantes do carro pelo próprio Android Auto.
+
+**Controlar o celular pela central:** no app do celular, toque em **Ativar toque pela central** e ligue o serviço "Appdroid Auto: toque pela central" em Acessibilidade. Toques na tela espelhada viram toques no celular. Para rolar listas, toque no botão de mover (cruz) da central e arraste. Os botões de voltar e início da central acionam os do celular. Se o Android mostrar "configuração restrita", vá em Configurações > Apps > Appdroid Auto > três pontos > "Permitir configurações restritas". Apps com proteção contra cópia (Netflix, Prime, Disney+) aparecem com a tela preta. Para parar, use o botão do app ou "Parar" na notificação.
 
 ## Como funciona
 
