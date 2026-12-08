@@ -13,6 +13,6 @@ class VideoCarAppService : CarAppService() {
         HostValidator.ALLOW_ALL_HOSTS_VALIDATOR
 
     override fun onCreateSession(): Session = object : Session() {
-        override fun onCreateScreen(intent: Intent): Screen = VideoListScreen(carContext)
+        override fun onCreateScreen(intent: Intent): Screen = MirrorScreen(carContext)
     }
 }

@@ -9,7 +9,7 @@ object Settings {
     /** Quando ativo, o vídeo continua tocando com o carro em movimento. */
     fun allowInMotion(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getBoolean(KEY_ALLOW_IN_MOTION, false)
+            .getBoolean(KEY_ALLOW_IN_MOTION, true)
 
     fun setAllowInMotion(context: Context, allow: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

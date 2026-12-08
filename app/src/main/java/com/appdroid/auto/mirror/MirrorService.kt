@@ -66,6 +66,7 @@ class MirrorService : Service() {
                 stopSelf()
             }
         }, Handler(Looper.getMainLooper()))
+        getSystemService(NotificationManager::class.java).cancel(START_NOTIFICATION_ID)
         listeners.forEach { it() }
         // Se o carro já estiver mostrando a tela de espelhamento, conecta agora.
         target?.let { attach(this, it.surface, it.width, it.height, it.dpi) }
@@ -140,6 +141,35 @@ class MirrorService : Service() {
                 .putExtra(EXTRA_RESULT_CODE, resultCode)
                 .putExtra(EXTRA_DATA, data)
             androidx.core.content.ContextCompat.startForegroundService(context, i)
+        }
+
+        private const val START_CHANNEL = "mirror_start"
+        private const val START_NOTIFICATION_ID = 43
+
+        /** Avisa no celular que falta autorizar o espelhamento (o carro não pode abrir o app). */
+        fun notifyStartNeeded(context: Context) {
+            val nm = context.getSystemService(NotificationManager::class.java)
+            if (Build.VERSION.SDK_INT >= 26) {
+                nm.createNotificationChannel(
+                    NotificationChannel(START_CHANNEL, "Iniciar espelhamento", NotificationManager.IMPORTANCE_HIGH)
+                )
+            }
+            val open = PendingIntent.getActivity(
+                context, 2,
+                Intent(context, MainActivity::class.java)
+                    .putExtra(MainActivity.EXTRA_START_MIRROR, true)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            val n = NotificationCompat.Builder(context, START_CHANNEL)
+                .setSmallIcon(R.drawable.ic_play_pause)
+                .setContentTitle("Espelhar no carro")
+                .setContentText("Toque aqui e depois em \"Começar agora\".")
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .build()
+            try { nm.notify(START_NOTIFICATION_ID, n) } catch (e: SecurityException) { }
         }
 
         fun stop(context: Context) {
