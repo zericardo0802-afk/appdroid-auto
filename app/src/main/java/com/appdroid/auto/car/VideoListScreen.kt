@@ -33,7 +33,10 @@ class VideoListScreen(carContext: CarContext) : Screen(carContext) {
             Row.Builder()
                 .setTitle("Espelhar tela do celular")
                 .addText("YouTube e outros apps abertos no celular")
-                .setOnClickListener { screenManager.push(MirrorScreen(carContext)) }
+                .setOnClickListener {
+                    if (screenManager.stackSize > 1) screenManager.pop()
+                    else screenManager.push(MirrorScreen(carContext))
+                }
                 .build()
         )
         if (!granted) {
@@ -58,7 +61,7 @@ class VideoListScreen(carContext: CarContext) : Screen(carContext) {
 
         return ListTemplate.Builder()
             .setTitle("Appdroid Auto")
-            .setHeaderAction(Action.APP_ICON)
+            .setHeaderAction(Action.BACK)
             .setSingleList(list.build())
             .build()
     }

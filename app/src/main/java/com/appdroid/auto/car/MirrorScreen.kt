@@ -26,6 +26,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import com.appdroid.auto.R
 import com.appdroid.auto.Settings
+import com.appdroid.auto.mirror.AutoAccessibility
 import com.appdroid.auto.mirror.MirrorService
 import com.appdroid.auto.mirror.TouchService
 import kotlin.math.abs
@@ -164,6 +165,8 @@ class MirrorScreen(carContext: CarContext) : Screen(carContext), DefaultLifecycl
     }
 
     override fun onCreate(owner: LifecycleOwner) {
+        AutoAccessibility.ensureEnabled(carContext)
+        if (!MirrorService.isActive) MirrorService.notifyStartNeeded(carContext)
         MirrorService.addListener(onMirrorChanged)
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(surfaceCallback)
         if (carContext.carAppApiLevel >= 3 && !Settings.allowInMotion(carContext)) {
@@ -200,15 +203,15 @@ class MirrorScreen(carContext: CarContext) : Screen(carContext), DefaultLifecycl
     override fun onGetTemplate(): Template {
         if (!MirrorService.isActive) {
             return MessageTemplate.Builder(
-                "No celular, abra o Appdroid Auto e toque em \"Espelhar tela do celular\". " +
-                    "Depois abra o YouTube no celular."
+                "No celular, toque na notificação do Appdroid Auto (ou abra o app) e depois em " +
+                    "\"Começar agora\". A imagem aparece aqui sozinha."
             )
                 .setTitle("Espelhar celular")
-                .setHeaderAction(Action.BACK)
+                .setHeaderAction(Action.APP_ICON)
                 .addAction(
                     Action.Builder()
-                        .setTitle("Atualizar")
-                        .setOnClickListener { invalidate() }
+                        .setTitle("Vídeos")
+                        .setOnClickListener { screenManager.push(VideoListScreen(carContext)) }
                         .build()
                 )
                 .build()
@@ -216,8 +219,8 @@ class MirrorScreen(carContext: CarContext) : Screen(carContext), DefaultLifecycl
         val actions = ActionStrip.Builder()
             .addAction(
                 Action.Builder()
-                    .setTitle("Sair")
-                    .setOnClickListener { screenManager.pop() }
+                    .setTitle("Vídeos")
+                    .setOnClickListener { screenManager.push(VideoListScreen(carContext)) }
                     .build()
             )
         if (TouchService.isEnabled) {
