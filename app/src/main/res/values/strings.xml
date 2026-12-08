@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Appdroid Auto</string>
+    <string name="touch_service_description">Permite que toques na central do carro, na tela espelhada, sejam repassados para o celular. O Appdroid Auto não lê o conteúdo da tela.</string>
+    <string name="touch_service_label">Appdroid Auto: toque pela central</string>
 </resources>
