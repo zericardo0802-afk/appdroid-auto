@@ -28,8 +28,11 @@ jobs:
           if [ -n "$SIGNING_KEYSTORE_B64" ]; then
             echo "$SIGNING_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/appdroid.jks"
             echo "SIGNING_KEYSTORE=$RUNNER_TEMP/appdroid.jks" >> "$GITHUB_ENV"
+          elif [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "::warning::Secret SIGNING_KEYSTORE_B64 não configurado; usando chave de debug (só para teste do PR)."
           else
-            echo "::warning::Secret SIGNING_KEYSTORE_B64 não configurado; usando chave de debug."
+            echo "::error::Secret SIGNING_KEYSTORE_B64 não configurado. Sem a chave fixa cada versão sai com uma assinatura diferente e o Android recusa atualizar (\"app não instalado\"). Cadastre SIGNING_KEYSTORE_B64 e SIGNING_PASSWORD em Settings > Secrets and variables > Actions."
+            exit 1
           fi
 
       - name: Gerar APK
